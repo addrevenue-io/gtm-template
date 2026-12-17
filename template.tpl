@@ -190,7 +190,7 @@ ___TEMPLATE_PARAMETERS___
         ],
         "simpleValueType": true,
         "defaultValue": "",
-        "help": "Use a GTM variable containing discount codes from the conversion."
+        "help": "Use a GTM variable containing discount codes from the conversion. Arrays are automatically converted to a comma-separated string."
       },
       {
         "type": "SELECT",
@@ -263,6 +263,8 @@ const callInWindow = require('callInWindow');
 const encodeUriComponent = require('encodeUriComponent');
 const callLater = require('callLater');
 const isConsentGranted = require('isConsentGranted');
+const getType = require('getType');
+const makeString = require('makeString');
 
 const scriptUrl = 'https://addrevenue.io/track.js';
 const tagType = data.tagType || 'base';
@@ -301,10 +303,30 @@ const url = queryParams.length ? scriptUrl + '?' + queryParams.join('&') : scrip
 const scriptId = 'addrevenue-tracking-script-' +
   (consentGranted === null ? 'unmanaged' : (consentGranted ? 'granted' : 'denied'));
 
+// Data layers often expose coupon codes as an array (e.g. ['SUMMER', 'VIP']),
+// but track.js expects a comma-separated string, so join arrays into CSV.
+// Empty entries are dropped. An empty result (e.g. '', '  ' or ['']) is
+// returned as null so it is left out of the payload instead of sent as ''.
+const toCsv = (value) => {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  const csv = getType(value) === 'array'
+    ? value
+        .filter((item) => item !== undefined && item !== null)
+        .map((item) => makeString(item).trim())
+        .filter((item) => item !== '')
+        .join(',')
+    : makeString(value).trim();
+
+  return csv !== '' ? csv : null;
+};
+
 const buildPurchasePayload = () => {
   const payload = {
     orderId: data.orderId,
-    source: "GTM Template v2.2"
+    source: "GTM Template v2.3"
   };
 
   if (data.value) {
@@ -315,8 +337,9 @@ const buildPurchasePayload = () => {
     payload.currency = data.currency;
   }
   
-  if (data.discountCodes) {
-    payload.discountCodes = data.discountCodes;
+  const discountCodes = toCsv(data.discountCodes);
+  if (discountCodes !== null) {
+    payload.discountCodes = discountCodes;
   }
 
   if (data.products) {
