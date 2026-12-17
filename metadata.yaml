@@ -1,6 +1,8 @@
 homepage: "https://addrevenue.io"
 documentation: "https://addrevenue.io/en/trackingCodeGTMTemplate"
 versions:
+  - sha: ca2f228ec4222397ff22e297c8349160212bb701
+    changeNotes: Discount Codes given as an array are now converted to a comma-separated string, and empty values are no longer sent. Bumped source parameter to "GTM Template v2.3".
   - sha: 40ef311c3420df518184896b67bcf725877fa4c9
     changeNotes: Added optional "Departure Date" parameter to the conversion tag, under a collapsed "Additional parameters" group.
   - sha: 380bfd046df6c1071b00f4d1c56bf03d87b9e996
